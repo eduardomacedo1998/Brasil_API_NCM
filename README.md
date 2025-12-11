@@ -1,59 +1,188 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Projeto API NCM Brasil - Busca de Códigos NCM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Este projeto é uma aplicação web em Laravel que permite buscar códigos NCM (Nomenclatura Comum do Mercosul) usando a API pública do BrasilAPI.
 
-## About Laravel
+## Funcionalidades
+- Busca de códigos NCM por código específico
+- Interface moderna e responsiva com Bootstrap
+- Exibição de resultados detalhados (código, descrição, datas, etc.)
+- Tratamento de erros para códigos não encontrados
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tecnologias Utilizadas
+- **Laravel 11** - Framework PHP
+- **Bootstrap 5** - Framework CSS para interface responsiva
+- **Font Awesome** - Ícones
+- **BrasilAPI** - API para dados NCM
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Passo a Passo de Desenvolvimento
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. Configuração Inicial do Projeto Laravel
+```bash
+# Criar novo projeto Laravel
+composer create-project laravel/laravel API_NCM_Brasil
 
-## Learning Laravel
+# Entrar no diretório do projeto
+cd API_NCM_Brasil
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+# Instalar dependências
+composer install
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# Configurar arquivo .env (banco de dados, etc.)
+cp .env.example .env
+php artisan key:generate
+```
 
-## Laravel Sponsors
+### 2. Criação das Rotas
+No arquivo `routes/web.php`:
+```php
+<?php
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SearcheController;
 
-### Premium Partners
+Route::get('/', [SearcheController::class, 'index'])->name('ncm.search');
+Route::post('/search', [SearcheController::class, 'search'])->name('ncm.performSearch');
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Criação do Controller
+```bash
+# Criar o controller
+php artisan make:controller SearcheController
+```
 
-## Contributing
+Conteúdo do `app/Http/Controllers/SearcheController.php`:
+```php
+<?php
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+namespace App\Http\Controllers;
 
-## Code of Conduct
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+class SearcheController extends Controller
+{
+    public function index()
+    {
+        return view('ncm.search');
+    }
 
-## Security Vulnerabilities
+    public function search(Request $request)
+    {
+        $query = $request->input('query');
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+        $response = Http::get("https://brasilapi.com.br/api/ncm/v1/{$query}");
 
-## License
+        if ($response->successful()) {
+            $data = $response->json();
+            return view('ncm.search', ['data' => $data, 'query' => $query]);
+        } else {
+            return view('ncm.search', ['error' => 'NCM não encontrado.', 'query' => $query]);
+        }
+    }
+}
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 4. Criação da View
+Criar diretório e arquivo: `resources/views/ncm/search.blade.php`
+
+Conteúdo da view com Bootstrap:
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <title>Busca NCM - BrasilAPI</title>
+    <style>
+        body { background-color: #f8f9fa; }
+        .search-container { max-width: 800px; margin: 50px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .result-card { margin-bottom: 10px; border-left: 4px solid #007bff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fas fa-search"></i> Busca NCM</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="search-container">
+            <h1 class="text-center mb-4"><i class="fas fa-barcode text-primary"></i> Busca de Código NCM</h1>
+            <p class="text-muted text-center mb-4">Digite o código NCM para consultar informações detalhadas via BrasilAPI.</p>
+
+            <form action="{{ route('ncm.performSearch') }}" method="POST" class="mb-4">
+                @csrf
+                <div class="input-group input-group-lg">
+                    <input type="text" name="query" class="form-control" placeholder="Ex: 01012100" required value="{{ old('query') }}">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i> Buscar</button>
+                </div>
+            </form>
+
+            @if(isset($error))
+                <div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> {{ $error }}</div>
+            @endif
+
+            @if(isset($data) && is_array($data))
+                <h3 class="mb-3"><i class="fas fa-list-ul text-success"></i> Resultados da Busca</h3>
+                @foreach($data as $result)
+                    <div class="card result-card">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary"><i class="fas fa-hashtag"></i> {{ $result['codigo'] }}</h5>
+                            <p class="card-text">{!! $result['descricao'] !!}</p>
+                            <div class="row text-muted small">
+                                <div class="col-md-4"><strong>Data Início:</strong> {{ $result['data_inicio'] }}</div>
+                                <div class="col-md-4"><strong>Data Fim:</strong> {{ $result['data_fim'] }}</div>
+                                <div class="col-md-4"><strong>Tipo Ato:</strong> {{ $result['tipo_ato'] }}</div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            @endif
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+```
+
+### 5. Configuração do Git
+```bash
+# Inicializar repositório Git
+git init
+
+# Adicionar arquivos
+git add .
+
+# Commit inicial
+git commit -m "Initial commit - NCM search project"
+```
+
+### 6. Execução do Projeto
+```bash
+# Iniciar servidor de desenvolvimento
+php artisan serve
+```
+
+Acesse `http://localhost:8000` para usar a aplicação.
+
+## Como Usar
+1. Digite um código NCM (ex: 01012100) no campo de busca
+2. Clique em "Buscar"
+3. Visualize os resultados com código, descrição e metadados
+
+## API Utilizada
+- **BrasilAPI NCM**: `https://brasilapi.com.br/api/ncm/v1/{codigo}`
+- Retorna dados em JSON com informações detalhadas do código NCM
+
+## Melhorias Futuras
+- Implementar busca por descrição (se suportado pela API)
+- Adicionar paginação para múltiplos resultados
+- Implementar cache para otimizar performance
+- Adicionar validação mais robusta dos códigos NCM
+
+## Contribuição
+Sinta-se à vontade para contribuir com melhorias no projeto!
